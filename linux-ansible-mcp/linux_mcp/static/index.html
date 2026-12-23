@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linux Service Operations | Service operations</title>
+    <link rel="stylesheet" href="app.css?v=2" />
+    <script src="app.js?v=2" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="business"
+        ><span class="brandmark" aria-hidden="true">L</span>Linux Service
+        Operations</a
+      >
+      <nav aria-label="Service operations">
+        <a href="business">Service status</a>
+        <a href="topology">Topology</a>
+        <a href="operator">Operator</a>
+      </nav>
+      <span id="freshness" class="badge unknown">Waiting for measurements</span>
+    </header>
+
+    <main id="business">
+      <div class="page-heading">
+        <h1>Regional service status</h1>
+        <span class="badge unknown" id="overall">Unknown</span>
+      </div>
+      <div class="summary">
+        <div>
+          <p class="label">Subscribers connected</p>
+          <div class="metric" id="available">—</div>
+          <p id="impact">Waiting for regional checks</p>
+        </div>
+        <div class="service-summary">
+          <h2>Service components</h2>
+          <div id="component-strip"></div>
+        </div>
+      </div>
+      <div class="region-grid" id="regions"></div>
+      <section class="panel">
+        <div class="section-header">
+          <h2>Subscriber impact</h2>
+          <span class="label">Last 120 checks</span>
+        </div>
+        <div id="history" class="history"></div>
+      </section>
+      <section class="panel">
+        <h2>Operations journal</h2>
+        <div id="events"></div>
+      </section>
+    </main>
+
+    <main id="topology" hidden>
+      <div class="page-heading">
+        <h1>Service topology</h1>
+        <span class="badge unknown" id="topology-status">Unknown</span>
+      </div>
+      <div class="topology-grid">
+        <section>
+          <h2>Regional access</h2>
+          <div id="site-nodes"></div>
+        </section>
+        <div class="connector">HTTP</div>
+        <section>
+          <h2>Network edge</h2>
+          <div id="gateway-node"></div>
+        </section>
+        <div class="connector">HTTP</div>
+        <section>
+          <h2>Session service</h2>
+          <div id="service-node"></div>
+        </section>
+        <div class="connector">SQL</div>
+        <section>
+          <h2>Data tier</h2>
+          <div id="database-node"></div>
+        </section>
+      </div>
+      <details class="diagnostics">
+        <summary>Diagnostics</summary>
+        <pre id="topology-evidence">Waiting for measurements</pre>
+      </details>
+    </main>
+
+    <main id="operator" hidden>
+      <div class="page-heading"><h1>Gateway operations</h1></div>
+      <form id="login" class="panel">
+        <label
+          >Operator password<input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="operator-result" role="status"></p>
+      <div id="operator-controls" hidden>
+        <section class="panel">
+          <h2>Regional gateway configuration</h2>
+          <div class="operator-fields">
+            <label
+              >Region
+              <select id="fault-site">
+                <option value="south">South</option>
+                <option value="north">North</option>
+                <option value="east">East</option>
+                <option value="west">West</option>
+              </select>
+            </label>
+            <div class="target-port">
+              <span class="label">Target upstream port</span><strong>9</strong>
+            </div>
+            <button id="inject" type="button">Change upstream port</button>
+          </div>
+          <p class="label">
+            Traffic for the selected region will be interrupted.
+          </p>
+        </section>
+        <section class="panel">
+          <div class="section-header">
+            <h2>Change proposals</h2>
+            <button id="refresh-proposals" class="secondary" type="button">
+              Refresh
+            </button>
+          </div>
+          <div id="proposals"></div>
+        </section>
+      </div>
+    </main>
+    <footer>Simulated subscriber environment</footer>
+  </body>
+</html>
