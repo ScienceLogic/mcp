@@ -1,0 +1,20 @@
+- name: Apply an approved configuration only inside the isolated demo volume
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Check the isolated demo marker
+      ansible.builtin.slurp:
+        src: "{{ demo_root }}/.linux-mcp-root"
+      register: marker
+    - name: Refuse an unmarked target
+      ansible.builtin.assert:
+        that:
+          - (marker.content | b64decode | trim) == 'linux-ansible-mcp-v1'
+          - demo_root is match('^/')
+    - name: Atomically replace the demo gateway configuration, preserving a backup
+      ansible.builtin.copy:
+        dest: "{{ demo_root }}/gateway.json"
+        content: "{{ config_json }}"
+        mode: '0600'
+        backup: true

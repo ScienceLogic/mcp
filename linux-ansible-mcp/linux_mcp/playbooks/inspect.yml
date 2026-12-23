@@ -1,0 +1,30 @@
+- name: Diagnose the isolated Linux service through real HTTP calls
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Probe the service database health
+      ansible.builtin.uri:
+        url: "{{ backend_url }}/health"
+        return_content: true
+        timeout: 3
+        status_code: [200, 503]
+      register: backend_probe
+      failed_when: false
+    - name: Probe the regional customer path
+      ansible.builtin.uri:
+        url: "{{ gateway_url }}/service/{{ demo_site }}"
+        return_content: true
+        timeout: 3
+        status_code: [200, 502, 503]
+      register: path_probe
+      failed_when: false
+    - name: Save measured diagnostic evidence within the demo volume
+      ansible.builtin.copy:
+        dest: "{{ result_path }}"
+        mode: '0600'
+        content: >-
+          {{ {'backend_status': backend_probe.status | default(-1),
+              'backend': backend_probe.json | default({}),
+              'customer_path_status': path_probe.status | default(-1),
+              'customer_path': path_probe.json | default({})} | to_nice_json }}
