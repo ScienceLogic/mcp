@@ -1,0 +1,88 @@
+name: linux-ansible-mcp
+x-runtime: &runtime
+  image: linux-ansible-mcp:local
+  build: .
+  platform: linux/amd64
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:mode=1777,size=128m"]
+  networks: [isolated]
+  pids_limit: 128
+services:
+  database:
+    image: postgres:17-bookworm@sha256:d77b12f0cf2948cd22e3399a965e2fc73d59e6b2b34c4e103738999a5464393c
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: linux_mcp
+      POSTGRES_DB: linux_mcp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 scripts/init_env.py first}
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [isolated]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U linux_mcp -d linux_mcp]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    mem_limit: 512m
+    cpus: 0.5
+  backend:
+    <<: *runtime
+    command: [uvicorn, "linux_mcp.services:backend", --host, 0.0.0.0, --port, '8100']
+    environment:
+      DATABASE_URL: postgresql://linux_mcp:${POSTGRES_PASSWORD}@database:5432/linux_mcp
+    depends_on:
+      database: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    cpus: 0.25
+  gateway:
+    <<: *runtime
+    command: [uvicorn, "linux_mcp.services:gateway", --host, 0.0.0.0, --port, '8200']
+    environment:
+      BACKEND_URL: http://backend:8100
+      GATEWAY_CONFIG: /state/control/gateway.json
+    volumes: [state:/state:ro]
+    depends_on:
+      control: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    cpus: 0.25
+  control:
+    <<: *runtime
+    networks: [isolated, frontend]
+    ports: ['127.0.0.1:8765:8765']
+    environment:
+      LINUX_MCP_STATE: /state/control
+      BACKEND_URL: http://backend:8100
+      GATEWAY_URL: http://gateway:8200
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:8765}
+      PUBLIC_BASE_PATH: ${PUBLIC_BASE_PATH:-}
+      MCP_PUBLIC_HOST: ${MCP_PUBLIC_HOST:-}
+      MCP_TOKEN: ${MCP_TOKEN:?Run python3 scripts/init_env.py first}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?Run python3 scripts/init_env.py first}
+      SESSION_SECRET: ${SESSION_SECRET:?Run python3 scripts/init_env.py first}
+    volumes: [state:/state]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+    cpus: 1.0
+networks:
+  isolated: {internal: true}
+  frontend: {}
+volumes:
+  state:
+  database:

@@ -1,0 +1,35 @@
+[project]
+name = "linux-ansible-mcp"
+version = "0.1.0"
+description = "FastMCP and Ansible reference for Linux service diagnostics and recovery"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "fastmcp==4.2.10",
+    "fastapi==0.168.1",
+    "uvicorn==0.58.0",
+    "httpx==0.29.0",
+    "ansible-core==2.22.1",
+    "psycopg[binary]==3.3.10",
+    "itsdangerous==2.2.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0", "pytest-asyncio==1.5.0"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["linux_mcp*"]
+
+[tool.setuptools.package-data]
+linux_mcp = ["playbooks/*.yml", "static/*.html", "static/*.css", "static/*.js"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

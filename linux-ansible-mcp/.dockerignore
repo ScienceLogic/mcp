@@ -1,0 +1,13 @@
+.env
+.env.*
+.runtime
+.venv
+__pycache__
+*.pyc
+*.egg-info
+.pytest_cache
+build
+dist
+tests
+scripts
+.git
